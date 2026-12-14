@@ -7,6 +7,7 @@ type GalleryItem = { id: string; caption: string | null; image_key: string };
 function useGallery(kind: "work" | "community") {
   const [items, setItems] = useState<GalleryItem[]>([]);
   useEffect(() => {
+    if (import.meta.env.VITE_STATIC_SITE === "1") return;
     fetch(`/api/gallery?kind=${kind}`)
       .then((r) => r.json())
       .then((j: { items?: GalleryItem[] }) => setItems(j.items ?? []))

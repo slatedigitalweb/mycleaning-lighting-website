@@ -2,6 +2,58 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerE
 import { PRESETS, hexToRgba, presetById, sampleAlong, type Pt } from "../../lib/lights";
 import { SITE } from "../../lib/site";
 
+/** True when built for static hosting (GitHub Pages), where there is no /api backend. */
+const STATIC_SITE = import.meta.env.VITE_STATIC_SITE === "1";
+
+/**
+ * Sends a real multipart form post to FormSubmit with the images attached as files.
+ * It posts into a hidden iframe so the visitor stays on the page. FormSubmit only
+ * documents attachments for regular form posts, which is why this isn't a fetch.
+ */
+function emailWithAttachments(fields: Record<string, string>, files: [string, Blob, string][]): Promise<void> {
+  return new Promise((resolve) => {
+    const frameName = `fs-${Date.now()}`;
+    const frame = document.createElement("iframe");
+    frame.name = frameName;
+    frame.title = "Sending";
+    frame.style.display = "none";
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.enctype = "multipart/form-data";
+    form.action = `https://formsubmit.co/${SITE.ownerEmail}`;
+    form.target = frameName;
+    form.style.display = "none";
+    for (const [k, v] of Object.entries(fields)) {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = k;
+      input.value = v;
+      form.appendChild(input);
+    }
+    for (const [k, blob, filename] of files) {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.name = k;
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], filename, { type: blob.type || "image/jpeg" }));
+      input.files = dt.files;
+      form.appendChild(input);
+    }
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      window.setTimeout(() => { form.remove(); frame.remove(); }, 60000);
+      resolve();
+    };
+    frame.addEventListener("load", finish);
+    window.setTimeout(finish, 15000);
+    document.body.appendChild(frame);
+    document.body.appendChild(form);
+    form.submit();
+  });
+}
+
 type Mode = "line" | "free";
 type Stroke = { mode: Mode; preset: string; pts: Pt[] };
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "error"; message: string } | { kind: "done"; id: string };
@@ -257,6 +309,25 @@ export function QuoteDesigner() {
       fd.append("photo", photo, "photo.jpg");
       fd.append("colors", colors);
       fd.append("runs", String(finalStrokes.length));
+      if (STATIC_SITE) {
+        // Static hosting (GitHub Pages): email the design straight to the owner as attachments.
+        if (String(fd.get("company_website") ?? "")) { setStatus({ kind: "done", id: "" }); return; }
+        await emailWithAttachments({
+          _subject: `New lighting quote request from ${name}`,
+          _template: "table",
+          _captcha: "false",
+          ...(email ? { _replyto: email } : {}),
+          Name: name,
+          Phone: phone || "Not given",
+          Email: email || "Not given",
+          Address: String(fd.get("address") ?? "") || "Not given",
+          Colors: colors,
+          "Light runs drawn": String(finalStrokes.length),
+          Notes: String(fd.get("notes") ?? "") || "None",
+        }, [["design", design, "lighting-design.jpg"], ["photo", photo, "home-photo.jpg"]]);
+        setStatus({ kind: "done", id: "" });
+        return;
+      }
       const res = await fetch("/api/quotes", { method: "POST", body: fd });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; id?: string | null; error?: string } | null;
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "send_failed");
@@ -342,10 +413,10 @@ export function QuoteDesigner() {
             style={{ marginTop: 14 }}
           >
             <svg width="54" height="54" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <path d="M6 24 24 9l18 15" stroke="#FFD9A0" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M6 24 24 9l18 15" stroke="#5CC8E4" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
               <path d="M11 21v18h26V21" stroke="#A9B3CF" strokeWidth="2.5" strokeLinejoin="round" />
               {[10, 15, 20, 24, 28, 33, 38].map((x, i) => (
-                <circle key={x} cx={x} cy={i < 4 ? 26 - i * 4.2 : 26 - (6 - i) * 4.2} r="1.8" fill="#FFD9A0" />
+                <circle key={x} cx={x} cy={i < 4 ? 26 - i * 4.2 : 26 - (6 - i) * 4.2} r="1.8" fill="#5CC8E4" />
               ))}
             </svg>
             <strong>Add a photo of your home</strong>
@@ -427,8 +498,8 @@ export function QuoteDesigner() {
         {status.kind === "done" ? (
           <div className="dz-done">
             <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-              <circle cx="28" cy="28" r="26" fill="rgba(255,217,160,0.15)" stroke="#FFD9A0" strokeWidth="2" />
-              <path d="m18 29 7 7 13-15" fill="none" stroke="#FFD9A0" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="28" cy="28" r="26" fill="rgba(92,200,228,0.15)" stroke="#5CC8E4" strokeWidth="2" />
+              <path d="m18 29 7 7 13-15" fill="none" stroke="#5CC8E4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <h3>Your design is in</h3>
             <p>Thanks! We have your photo and the lights you drew. We will look it over and reach out with your custom quote.</p>

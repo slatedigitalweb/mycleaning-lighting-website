@@ -30,6 +30,7 @@ const PHOTOS: [string, string, string][] = [
 function About() {
   const [extra, setExtra] = useState<GalleryItem[]>([]);
   useEffect(() => {
+    if (import.meta.env.VITE_STATIC_SITE === "1") return;
     fetch("/api/gallery?kind=community")
       .then((r) => r.json())
       .then((j: { items?: GalleryItem[] }) => setExtra(j.items ?? []))
