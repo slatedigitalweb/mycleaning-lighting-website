@@ -1,0 +1,1 @@
+ALTER TABLE gallery ADD COLUMN kind TEXT NOT NULL DEFAULT 'work';
