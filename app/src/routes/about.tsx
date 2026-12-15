@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import siteCss from "../site.css?url";
 import { FONT_LINKS } from "../components/site/Chrome";
 import { SITE } from "../lib/site";
+import { NightSky } from "../components/site/NightSky";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -39,6 +40,7 @@ function About() {
   const classes = ["b", "c", "d", "e", "f", "g", "a"];
   return (
     <div className="ml">
+      <NightSky />
       <header className="ab-top">
         <div className="wrap">
           <a className="brand" href="/" aria-label="My Cleaning & Lighting home">

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import siteCss from "../site.css?url";
 import { QuoteDesigner } from "../components/site/QuoteDesigner";
+import { NightSky } from "../components/site/NightSky";
 
 type GalleryItem = { id: string; caption: string | null; image_key: string };
 function useGallery(kind: "work" | "community") {
@@ -539,6 +540,7 @@ function Quote() {
 function Home() {
   return (
     <div className="ml">
+      <NightSky />
       <Intro />
       <header className="top">
         <div className="wrap">
