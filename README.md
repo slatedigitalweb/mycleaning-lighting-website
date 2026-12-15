@@ -13,7 +13,7 @@ The page code lives once, in `app/src`. The `pages/` build reuses it.
 
 1. Settings > Pages > Build and deployment > Source: **GitHub Actions**.
 2. Re-run the "Deploy site to GitHub Pages" workflow, or push to `main`.
-3. Custom domain: add it under Settings > Pages, then add a repository variable `SITE_BASE` with the value `/` (Settings > Secrets and variables > Actions > Variables) and re-run the workflow.
+3. The site is served at the root of the custom domain, mycleaningandlighting.com (set under Settings > Pages). To serve it from the github.io address instead, set a repository variable `SITE_BASE` to `/mycleaning-lighting-website/`.
 
 ## Local build
 

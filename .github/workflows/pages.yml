@@ -27,9 +27,9 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build
         working-directory: pages
-        # With a custom domain, set the repository variable SITE_BASE to "/".
+        # Served at the root of the custom domain (mycleaningandlighting.com).
         env:
-          SITE_BASE: ${{ vars.SITE_BASE || format('/{0}/', github.event.repository.name) }}
+          SITE_BASE: ${{ vars.SITE_BASE || '/' }}
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
