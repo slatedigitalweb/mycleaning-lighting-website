@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
  * Draws one static frame for reduced-motion users, and pauses in hidden tabs.
  */
 type Star = { x: number; y: number; r: number; a: number; tw: number; ph: number; vx: number };
-type Tree = { x: number; h: number; w: number; tiers: number };
+type Tree = { x: number; h: number; v: number };
 
 function seeded(seed: number) {
   let s = seed;
@@ -21,41 +21,89 @@ function makeTrees(rand: () => number, count: number, minH: number, maxH: number
   const out: Tree[] = [];
   let x = -0.04;
   for (let i = 0; i < count && x < 1.08; i++) {
-    const h = minH + rand() * (maxH - minH);
-    out.push({ x, h, w: h * (0.34 + rand() * 0.12), tiers: 5 + Math.floor(rand() * 4) });
-    x += 0.012 + rand() * 0.03;
+    out.push({ x, h: minH + rand() * (maxH - minH), v: Math.floor(rand() * 8) });
+    x += 0.01 + rand() * 0.028;
   }
   return out;
 }
 
-function drawPine(ctx: CanvasRenderingContext2D, cx: number, base: number, t: Tree, sway: number) {
-  const { h, w, tiers } = t;
-  const top = base - h;
-  ctx.beginPath();
-  ctx.moveTo(cx + sway, top);
-  // Jagged tiers down the right side, then back up the left side.
-  for (let i = 1; i <= tiers; i++) {
-    const f = i / tiers;
-    const y = top + h * 0.92 * f;
-    const half = (w / 2) * f;
-    const lean = sway * (1 - f);
-    ctx.lineTo(cx + lean + half, y);
-    if (i < tiers) ctx.lineTo(cx + lean + half * 0.45, y - h * 0.02);
+/**
+ * Renders one realistic spruce silhouette to an offscreen canvas: a tapering
+ * trunk with uneven, drooping branches that carry clumps of needles, so the
+ * outline reads like a real northern pine rather than a stack of triangles.
+ */
+function makeSpruce(rand: () => number, h: number, color: string): HTMLCanvasElement {
+  const w = Math.ceil(h * 0.62);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = Math.ceil(h + 4);
+  const g = c.getContext("2d");
+  if (!g) return c;
+  const cx = w / 2 + (rand() - 0.5) * w * 0.04;
+  const top = 2;
+  const base = h + 2;
+  const lean = (rand() - 0.5) * h * 0.03;
+  g.fillStyle = color;
+  g.strokeStyle = color;
+  g.lineCap = "round";
+  // trunk
+  g.beginPath();
+  g.moveTo(cx - h * 0.012, base);
+  g.lineTo(cx + lean - 0.6, top + h * 0.02);
+  g.lineTo(cx + lean + 0.6, top + h * 0.02);
+  g.lineTo(cx + h * 0.012, base);
+  g.fill();
+  // leader tip
+  g.lineWidth = Math.max(0.8, h * 0.006);
+  g.beginPath();
+  g.moveTo(cx + lean, top + h * 0.05);
+  g.lineTo(cx + lean + (rand() - 0.5) * 2, top - 1);
+  g.stroke();
+  const maxHalf = w * 0.46;
+  let y = top + h * 0.03;
+  while (y < base - h * 0.05) {
+    const f = (y - top) / h; // 0 at top, 1 at bottom
+    const trunkX = cx + lean * (1 - f);
+    for (const side of [-1, 1]) {
+      if (rand() < 0.12) continue; // gaps make it look natural
+      // Uneven, conical length with some ragged shorter and longer limbs
+      const len = maxHalf * Math.pow(f, 0.92) * (0.55 + rand() * 0.6) + h * 0.015;
+      const droop = len * (0.18 + rand() * 0.22) * (0.5 + f);
+      const up = len * 0.08;
+      const ex = trunkX + side * len;
+      const ey = y + droop;
+      const mx = trunkX + side * len * 0.5;
+      const my = y - up + droop * 0.2;
+      g.lineWidth = Math.max(0.7, h * 0.008 * (1 - f * 0.4));
+      g.beginPath();
+      g.moveTo(trunkX, y);
+      g.quadraticCurveTo(mx, my, ex, ey);
+      g.stroke();
+      // needle clumps hanging from the branch
+      const n = Math.max(3, Math.round(len / (h * 0.012)));
+      for (let k = 1; k <= n; k++) {
+        const t = k / n;
+        const bx = (1 - t) * (1 - t) * trunkX + 2 * (1 - t) * t * mx + t * t * ex;
+        const by = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ey;
+        const clump = h * (0.012 + 0.03 * (1 - t) * (0.4 + f)) * (0.6 + rand() * 0.8);
+        g.lineWidth = Math.max(0.5, h * 0.0045);
+        g.beginPath();
+        // hanging needles: short strokes angled down and outward
+        for (let q = 0; q < 3; q++) {
+          const ang = Math.PI / 2 + side * (0.25 + rand() * 0.7) * -1;
+          g.moveTo(bx, by);
+          g.lineTo(bx + Math.cos(ang) * clump * 0.6 * side * -1 + side * clump * 0.3, by + Math.sin(ang) * clump);
+        }
+        g.stroke();
+        // soft foliage mass so the tree has body, not just sticks
+        g.beginPath();
+        g.ellipse(bx, by + clump * 0.25, clump * 0.55, clump * 0.42, side * 0.4, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    y += h * (0.018 + rand() * 0.022) * (0.7 + (1 - (y - top) / h) * 0.6);
   }
-  ctx.lineTo(cx + w * 0.06, base - h * 0.08);
-  ctx.lineTo(cx + w * 0.06, base + 2);
-  ctx.lineTo(cx - w * 0.06, base + 2);
-  ctx.lineTo(cx - w * 0.06, base - h * 0.08);
-  for (let i = tiers; i >= 1; i--) {
-    const f = i / tiers;
-    const y = top + h * 0.92 * f;
-    const half = (w / 2) * f;
-    const lean = sway * (1 - f);
-    if (i < tiers) ctx.lineTo(cx + lean - half * 0.45, y - h * 0.02);
-    ctx.lineTo(cx + lean - half, y);
-  }
-  ctx.closePath();
-  ctx.fill();
+  return c;
 }
 
 export function NightSky() {
@@ -68,6 +116,9 @@ export function NightSky() {
     const rand = seeded(20261215);
     const far = makeTrees(rand, 90, 55, 120);
     const near = makeTrees(rand, 70, 85, 175);
+    const spriteRand = seeded(424242);
+    const farSprites = Array.from({ length: 8 }, () => makeSpruce(spriteRand, 240, "#072536"));
+    const nearSprites = Array.from({ length: 8 }, () => makeSpruce(spriteRand, 320, "#020B11"));
     let stars: Star[] = [];
     let W = 0, H = 0, dpr = 1, raf = 0, running = true;
     let shoot: { x: number; y: number; vx: number; vy: number; life: number } | null = null;
@@ -145,17 +196,25 @@ export function NightSky() {
 
       // Two treelines. The far one is lighter and moves less.
       const scale = Math.min(1, Math.max(0.55, H / 900));
-      const layers: [Tree[], string, number, number][] = [
-        [far, "#06202E", 0.25, 0.6],
-        [near, "#020B11", 0.55, 1],
+      const layers: [Tree[], HTMLCanvasElement[], string, number, number][] = [
+        [far, farSprites, "#072536", 0.25, 0.6],
+        [near, nearSprites, "#020B11", 0.55, 1],
       ];
-      for (const [trees, color, par, swayAmt] of layers) {
-        ctx.fillStyle = color;
+      for (const [trees, sprites, color, par, swayAmt] of layers) {
         const shift = -((scroll * 0.04 * par) % (W * 0.08)) + Math.sin(t * 0.05) * 6 * par;
         for (const tr of trees) {
-          const sway = reduce ? 0 : Math.sin(t * 0.6 + tr.x * 12) * 1.6 * swayAmt;
-          drawPine(ctx, tr.x * W * 1.08 + shift, H + 4, { ...tr, h: tr.h * scale, w: tr.w * scale }, sway);
+          const img = sprites[tr.v];
+          const th = tr.h * scale;
+          const tw = (img.width / img.height) * th;
+          const bx = tr.x * W * 1.08 + shift;
+          const sway = reduce ? 0 : Math.sin(t * 0.6 + tr.x * 12) * 0.012 * swayAmt;
+          ctx.save();
+          ctx.translate(bx, H + 4);
+          ctx.transform(1, 0, sway, 1, 0, 0);
+          ctx.drawImage(img, -tw / 2, -th, tw, th);
+          ctx.restore();
         }
+        ctx.fillStyle = color;
         ctx.fillRect(0, H - 6, W, 6);
       }
     };

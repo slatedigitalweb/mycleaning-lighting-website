@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import siteCss from "../site.css?url";
-import { QuoteDesigner } from "../components/site/QuoteDesigner";
+import { QuoteDesigner, emailWithAttachments } from "../components/site/QuoteDesigner";
 import { NightSky } from "../components/site/NightSky";
 
 type GalleryItem = { id: string; caption: string | null; image_key: string };
@@ -354,7 +354,7 @@ function Products() {
 
 function Process() {
   const s = [
-    ["Request a quote", "Fill out the short form. Only your email is required."],
+    ["Request a quote", "Draw lights on a photo of your home, or fill out the short form."],
     ["Get your report", "We send a quote and layout, usually within about 2 hours."],
     ["Schedule the visit", "We confirm measurements on site and pick your track color."],
     ["Flip the switch", "Install, test, and an app walkthrough. Then enjoy it every night."],
@@ -479,14 +479,31 @@ function Faq() {
 function Quote() {
   const [mode, setMode] = useState<"design" | "quick">("design");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const [sending, setSending] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const d = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const d = new FormData(form);
     const get = (k: string) => String(d.get(k) ?? "").trim();
-    if (!get("email")) { setMsg({ ok: false, text: "Add your email so we can send your quote." }); return; }
-    const body = `Quote request\nName: ${get("name")}\nEmail: ${get("email")}\nPhone: ${get("phone")}\nAddress: ${get("address")}\nInterested in: ${get("interest")}\n${get("notes")}`;
-    window.location.href = `sms:+17343088319?&body=${encodeURIComponent(body)}`;
-    setMsg({ ok: true, text: `Your messages app should open with the request filled in. Send it and we'll reply soon. If nothing opened, call or text ${PHONE}.` });
+    if (!get("email") && !get("phone")) { setMsg({ ok: false, text: "Add your email or phone so we can send your quote." }); return; }
+    if (get("company_website")) { setMsg({ ok: true, text: "Thanks! We got your request." }); return; }
+    setSending(true);
+    // Emails the request straight to the owner's inbox.
+    await emailWithAttachments({
+      _subject: `New quote request from ${get("name") || "the website"}`,
+      _template: "table",
+      _captcha: "false",
+      ...(get("email") ? { _replyto: get("email") } : {}),
+      Name: get("name") || "Not given",
+      Email: get("email") || "Not given",
+      Phone: get("phone") || "Not given",
+      Address: get("address") || "Not given",
+      "Interested in": get("interest"),
+      Notes: get("notes") || "None",
+    }, []);
+    setSending(false);
+    form.reset();
+    setMsg({ ok: true, text: `Thanks! Your request is in and we'll reply soon, usually within about 2 hours. Need us sooner? Call or text ${PHONE}.` });
   };
   return (
     <section className="quote" id="quote">
@@ -516,7 +533,7 @@ function Quote() {
         <form className="qform" onSubmit={submit} noValidate>
           <label>Name<input name="name" autoComplete="name" /></label>
           <label>Phone <small>Optional</small><input name="phone" type="tel" autoComplete="tel" /></label>
-          <label className="full">Email<input name="email" type="email" autoComplete="email" required /></label>
+          <label className="full">Email<input name="email" type="email" autoComplete="email" /></label>
           <label className="full">Home or business address <small>Helps us measure</small><input name="address" autoComplete="street-address" /></label>
           <label className="full">What are you interested in?
             <select name="interest" defaultValue="Permanent LED lighting">
@@ -528,7 +545,8 @@ function Quote() {
             </select>
           </label>
           <label className="full">Anything else <small>Optional</small><textarea name="notes" /></label>
-          <button className="send" type="submit"><span />Send my quote request</button>
+          <label className="hp" aria-hidden="true">Leave empty<input name="company_website" tabIndex={-1} autoComplete="off" /></label>
+          <button className="send" type="submit" disabled={sending}><span />{sending ? "Sending..." : "Send my quote request"}</button>
           {msg ? <p className={msg.ok ? "msg ok" : "msg err"} role="status">{msg.text}</p> : null}
         </form>
       </div>

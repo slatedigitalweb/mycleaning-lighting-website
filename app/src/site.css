@@ -396,3 +396,4 @@ html,body{background:#030F16}
 .towns li.more{color:var(--mist);border-color:rgba(157,180,191,.5)}
 .svc h2::after{background:radial-gradient(circle,var(--led) 0 2.6px,transparent 3.2px) 0 50%/16px 8px repeat-x!important}
 .prod-card{color:var(--ink)}
+.qform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

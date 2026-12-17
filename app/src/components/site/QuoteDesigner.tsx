@@ -10,7 +10,7 @@ const STATIC_SITE = import.meta.env.VITE_STATIC_SITE === "1";
  * It posts into a hidden iframe so the visitor stays on the page. FormSubmit only
  * documents attachments for regular form posts, which is why this isn't a fetch.
  */
-function emailWithAttachments(fields: Record<string, string>, files: [string, Blob, string][]): Promise<void> {
+export function emailWithAttachments(fields: Record<string, string>, files: [string, Blob, string][]): Promise<void> {
   return new Promise((resolve) => {
     const frameName = `fs-${Date.now()}`;
     const frame = document.createElement("iframe");
