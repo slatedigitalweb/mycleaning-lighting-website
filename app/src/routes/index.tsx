@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import siteCss from "../site.css?url";
-import { QuoteDesigner, emailWithAttachments } from "../components/site/QuoteDesigner";
+import { QuoteDesigner } from "../components/site/QuoteDesigner";
+import { emailOwner } from "../lib/notify";
 import { NightSky } from "../components/site/NightSky";
 
 type GalleryItem = { id: string; caption: string | null; image_key: string };
@@ -489,18 +490,15 @@ function Quote() {
     if (get("company_website")) { setMsg({ ok: true, text: "Thanks! We got your request." }); return; }
     setSending(true);
     // Emails the request straight to the owner's inbox.
-    await emailWithAttachments({
-      _subject: `New quote request from ${get("name") || "the website"}`,
-      _template: "table",
-      _captcha: "false",
-      ...(get("email") ? { _replyto: get("email") } : {}),
+    const ok = await emailOwner(`New quote request from ${get("name") || "the website"}`, {
       Name: get("name") || "Not given",
       Email: get("email") || "Not given",
       Phone: get("phone") || "Not given",
       Address: get("address") || "Not given",
       "Interested in": get("interest"),
       Notes: get("notes") || "None",
-    }, []);
+    }, get("email") || undefined);
+    if (!ok) { setSending(false); setMsg({ ok: false, text: `Sorry, that didn't go through. Please call or text ${PHONE}.` }); return; }
     setSending(false);
     form.reset();
     setMsg({ ok: true, text: `Thanks! Your request is in and we'll reply soon, usually within about 2 hours. Need us sooner? Call or text ${PHONE}.` });

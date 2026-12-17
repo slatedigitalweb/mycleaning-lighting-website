@@ -1,58 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { PRESETS, hexToRgba, presetById, sampleAlong, type Pt } from "../../lib/lights";
 import { SITE } from "../../lib/site";
+import { emailOwner, saveDesign } from "../../lib/notify";
 
 /** True when built for static hosting (GitHub Pages), where there is no /api backend. */
 const STATIC_SITE = import.meta.env.VITE_STATIC_SITE === "1";
-
-/**
- * Sends a real multipart form post to FormSubmit with the images attached as files.
- * It posts into a hidden iframe so the visitor stays on the page. FormSubmit only
- * documents attachments for regular form posts, which is why this isn't a fetch.
- */
-export function emailWithAttachments(fields: Record<string, string>, files: [string, Blob, string][]): Promise<void> {
-  return new Promise((resolve) => {
-    const frameName = `fs-${Date.now()}`;
-    const frame = document.createElement("iframe");
-    frame.name = frameName;
-    frame.title = "Sending";
-    frame.style.display = "none";
-    const form = document.createElement("form");
-    form.method = "POST";
-    form.enctype = "multipart/form-data";
-    form.action = `https://formsubmit.co/${SITE.ownerEmail}`;
-    form.target = frameName;
-    form.style.display = "none";
-    for (const [k, v] of Object.entries(fields)) {
-      const input = document.createElement("input");
-      input.type = "hidden";
-      input.name = k;
-      input.value = v;
-      form.appendChild(input);
-    }
-    for (const [k, blob, filename] of files) {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.name = k;
-      const dt = new DataTransfer();
-      dt.items.add(new File([blob], filename, { type: blob.type || "image/jpeg" }));
-      input.files = dt.files;
-      form.appendChild(input);
-    }
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      window.setTimeout(() => { form.remove(); frame.remove(); }, 60000);
-      resolve();
-    };
-    frame.addEventListener("load", finish);
-    window.setTimeout(finish, 15000);
-    document.body.appendChild(frame);
-    document.body.appendChild(form);
-    form.submit();
-  });
-}
 
 type Mode = "line" | "free";
 type Stroke = { mode: Mode; preset: string; pts: Pt[] };
@@ -310,13 +262,11 @@ export function QuoteDesigner() {
       fd.append("colors", colors);
       fd.append("runs", String(finalStrokes.length));
       if (STATIC_SITE) {
-        // Static hosting (GitHub Pages): email the design straight to the owner as attachments.
+        // Static hosting (GitHub Pages): save the design on the backend, then email the owner a link to it.
         if (String(fd.get("company_website") ?? "")) { setStatus({ kind: "done", id: "" }); return; }
-        await emailWithAttachments({
-          _subject: `New lighting quote request from ${name}`,
-          _template: "table",
-          _captcha: "false",
-          ...(email ? { _replyto: email } : {}),
+        const savedId = await saveDesign(fd);
+        const link = savedId ? `${SITE.backend}/q/${savedId}` : "";
+        const sent = await emailOwner(`New lighting design from ${name}`, {
           Name: name,
           Phone: phone || "Not given",
           Email: email || "Not given",
@@ -324,8 +274,11 @@ export function QuoteDesigner() {
           Colors: colors,
           "Light runs drawn": String(finalStrokes.length),
           Notes: String(fd.get("notes") ?? "") || "None",
-        }, [["design", design, "lighting-design.jpg"], ["photo", photo, "home-photo.jpg"]]);
-        setStatus({ kind: "done", id: "" });
+          "View the design and photo": link || "The design could not be saved. Please call or text this customer.",
+          "All requests": `${SITE.backend}/admin`,
+        }, email || undefined);
+        if (!savedId && !sent) throw new Error("send_failed");
+        setStatus({ kind: "done", id: savedId ?? "" });
         return;
       }
       const res = await fetch("/api/quotes", { method: "POST", body: fd });
@@ -334,12 +287,7 @@ export function QuoteDesigner() {
       const id = json.id ?? "";
       if (id) {
         const link = `${window.location.origin}/q/${id}`;
-        // Email the owner a summary with a link to the full design.
-        const mail = new FormData();
-        const fields: Record<string, string> = {
-          _subject: `New lighting quote request from ${name}`,
-          _template: "table",
-          _captcha: "false",
+        await emailOwner(`New lighting design from ${name}`, {
           Name: name,
           Phone: phone || "Not given",
           Email: email || "Not given",
@@ -347,12 +295,9 @@ export function QuoteDesigner() {
           Colors: colors,
           "Light runs drawn": String(finalStrokes.length),
           Notes: String(fd.get("notes") ?? "") || "None",
-          "View the design": link,
-        };
-        if (email) fields._replyto = email;
-        for (const [k, v] of Object.entries(fields)) mail.append(k, v);
-        // A simple form post (no custom headers) so the browser sends it without a CORS preflight.
-        await fetch(`https://formsubmit.co/ajax/${SITE.ownerEmail}`, { method: "POST", mode: "no-cors", body: mail }).catch(() => null);
+          "View the design and photo": link,
+          "All requests": `${window.location.origin}/admin`,
+        }, email || undefined);
       }
       setStatus({ kind: "done", id });
     } catch {
