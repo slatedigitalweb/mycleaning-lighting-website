@@ -4,6 +4,7 @@ import siteCss from "../site.css?url";
 import { QuoteDesigner } from "../components/site/QuoteDesigner";
 import { emailOwner } from "../lib/notify";
 import { NightSky } from "../components/site/NightSky";
+import { Effects } from "../components/site/Effects";
 
 type GalleryItem = { id: string; caption: string | null; image_key: string };
 function useGallery(kind: "work" | "community") {
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/")({
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Tomorrow:wght@200;300;400;500;600&family=Manrope:wght@300;400;500;600;700&display=swap" },
       { rel: "stylesheet", href: siteCss },
       { rel: "preload", as: "image", href: "/media/flyover-poster.jpg" },
     ],
@@ -557,6 +558,7 @@ function Home() {
   return (
     <div className="ml">
       <NightSky />
+      <Effects />
       <Intro />
       <header className="top">
         <div className="wrap">

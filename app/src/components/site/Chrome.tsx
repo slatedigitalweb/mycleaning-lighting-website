@@ -5,7 +5,7 @@ export const FONT_LINKS = [
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Tomorrow:wght@200;300;400;500;600&family=Manrope:wght@300;400;500;600;700&display=swap",
   },
 ];
 

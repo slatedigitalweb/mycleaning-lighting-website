@@ -4,6 +4,7 @@ import siteCss from "../site.css?url";
 import { FONT_LINKS } from "../components/site/Chrome";
 import { SITE } from "../lib/site";
 import { NightSky } from "../components/site/NightSky";
+import { Effects } from "../components/site/Effects";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -41,6 +42,7 @@ function About() {
   return (
     <div className="ml">
       <NightSky />
+      <Effects />
       <header className="ab-top">
         <div className="wrap">
           <a className="brand" href="/" aria-label="My Cleaning & Lighting home">
