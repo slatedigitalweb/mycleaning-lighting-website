@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import siteCss from "../site.css?url";
 import { QuoteDesigner } from "../components/site/QuoteDesigner";
-import { emailOwner } from "../lib/notify";
+import { Booking, sendBooking } from "../components/site/Booking";
 import { NightSky } from "../components/site/NightSky";
 import { Effects } from "../components/site/Effects";
 
@@ -117,6 +117,7 @@ function Hero() {
           <p>Permanent LED lighting for homes and businesses across Downriver and Metro Detroit. Warm white for everyday, any color for the holidays, and the track blends into your trim by day.</p>
           <div className="ctas">
             <a className="cta-quote" href="#quote"><i />Get a free quote</a>
+            <a className="cta-call" href="#book">Book a visit</a>
             <a className="cta-call" href={TEL}>Call {PHONE}</a>
           </div>
         </div>
@@ -490,16 +491,14 @@ function Quote() {
     if (!get("email") && !get("phone")) { setMsg({ ok: false, text: "Add your email or phone so we can send your quote." }); return; }
     if (get("company_website")) { setMsg({ ok: true, text: "Thanks! We got your request." }); return; }
     setSending(true);
-    // Emails the request straight to the owner's inbox.
-    const ok = await emailOwner(`New quote request from ${get("name") || "the website"}`, {
-      Name: get("name") || "Not given",
-      Email: get("email") || "Not given",
-      Phone: get("phone") || "Not given",
-      Address: get("address") || "Not given",
-      "Interested in": get("interest"),
-      Notes: get("notes") || "None",
-    }, get("email") || undefined);
-    if (!ok) { setSending(false); setMsg({ ok: false, text: `Sorry, that didn't go through. Please call or text ${PHONE}.` }); return; }
+    // Saves the request where Business HQ picks it up.
+    d.append("kind", "quote");
+    const problem = await sendBooking(d);
+    if (problem) {
+      setSending(false);
+      setMsg({ ok: false, text: problem === "bad_email" ? "That email doesn't look right. Please check it." : `Sorry, that didn't go through. Please call or text ${PHONE}.` });
+      return;
+    }
     setSending(false);
     form.reset();
     setMsg({ ok: true, text: `Thanks! Your request is in and we'll reply soon, usually within about 2 hours. Need us sooner? Call or text ${PHONE}.` });
@@ -565,6 +564,7 @@ function Home() {
           <a className="brand" href="#top" aria-label="My Cleaning & Lighting home"><Logo /><span className="brand-text">My Cleaning &amp; Lighting<small>Permanent LED lighting</small></span></a>
           <nav className="nav" aria-label="Main">
             <a href="#quote">Design my lights</a>
+            <a href="#book">Book a visit</a>
             <a href="#services">What we install</a>
             <a href="#scenes">Looks</a>
             <a href="/about">About us</a>
@@ -585,6 +585,7 @@ function Home() {
         <Gallery />
         <Area />
         <Faq />
+        <Booking />
         <Quote />
       </main>
       <footer className="foot">

@@ -16,7 +16,9 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as QIdRouteImport } from './routes/q/$id'
 import { Route as ApiQuotesRouteImport } from './routes/api/quotes'
+import { Route as ApiHqBusyRouteImport } from './routes/api/hq-busy'
 import { Route as ApiGalleryRouteImport } from './routes/api/gallery'
+import { Route as ApiBookingsRouteImport } from './routes/api/bookings'
 import { Route as ApiQuoteIdRouteImport } from './routes/api/quote/$id'
 import { Route as ApiImgSplatRouteImport } from './routes/api/img/$'
 import { Route as ApiAdminQuotesRouteImport } from './routes/api/admin/quotes'
@@ -57,9 +59,19 @@ const ApiQuotesRoute = ApiQuotesRouteImport.update({
   path: '/api/quotes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHqBusyRoute = ApiHqBusyRouteImport.update({
+  id: '/api/hq-busy',
+  path: '/api/hq-busy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGalleryRoute = ApiGalleryRouteImport.update({
   id: '/api/gallery',
   path: '/api/gallery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBookingsRoute = ApiBookingsRouteImport.update({
+  id: '/api/bookings',
+  path: '/api/bookings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiQuoteIdRoute = ApiQuoteIdRouteImport.update({
@@ -89,7 +101,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/api/bookings': typeof ApiBookingsRoute
   '/api/gallery': typeof ApiGalleryRoute
+  '/api/hq-busy': typeof ApiHqBusyRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/q/$id': typeof QIdRoute
   '/api/admin/gallery': typeof ApiAdminGalleryRoute
@@ -103,7 +117,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/api/bookings': typeof ApiBookingsRoute
   '/api/gallery': typeof ApiGalleryRoute
+  '/api/hq-busy': typeof ApiHqBusyRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/q/$id': typeof QIdRoute
   '/api/admin/gallery': typeof ApiAdminGalleryRoute
@@ -118,7 +134,9 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/api/bookings': typeof ApiBookingsRoute
   '/api/gallery': typeof ApiGalleryRoute
+  '/api/hq-busy': typeof ApiHqBusyRoute
   '/api/quotes': typeof ApiQuotesRoute
   '/q/$id': typeof QIdRoute
   '/api/admin/gallery': typeof ApiAdminGalleryRoute
@@ -134,7 +152,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/api/bookings'
     | '/api/gallery'
+    | '/api/hq-busy'
     | '/api/quotes'
     | '/q/$id'
     | '/api/admin/gallery'
@@ -148,7 +168,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/api/bookings'
     | '/api/gallery'
+    | '/api/hq-busy'
     | '/api/quotes'
     | '/q/$id'
     | '/api/admin/gallery'
@@ -162,7 +184,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/api/bookings'
     | '/api/gallery'
+    | '/api/hq-busy'
     | '/api/quotes'
     | '/q/$id'
     | '/api/admin/gallery'
@@ -177,7 +201,9 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiBookingsRoute: typeof ApiBookingsRoute
   ApiGalleryRoute: typeof ApiGalleryRoute
+  ApiHqBusyRoute: typeof ApiHqBusyRoute
   ApiQuotesRoute: typeof ApiQuotesRoute
   QIdRoute: typeof QIdRoute
   ApiAdminGalleryRoute: typeof ApiAdminGalleryRoute
@@ -237,11 +263,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiQuotesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hq-busy': {
+      id: '/api/hq-busy'
+      path: '/api/hq-busy'
+      fullPath: '/api/hq-busy'
+      preLoaderRoute: typeof ApiHqBusyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/gallery': {
       id: '/api/gallery'
       path: '/api/gallery'
       fullPath: '/api/gallery'
       preLoaderRoute: typeof ApiGalleryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bookings': {
+      id: '/api/bookings'
+      path: '/api/bookings'
+      fullPath: '/api/bookings'
+      preLoaderRoute: typeof ApiBookingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/quote/$id': {
@@ -281,7 +321,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiBookingsRoute: ApiBookingsRoute,
   ApiGalleryRoute: ApiGalleryRoute,
+  ApiHqBusyRoute: ApiHqBusyRoute,
   ApiQuotesRoute: ApiQuotesRoute,
   QIdRoute: QIdRoute,
   ApiAdminGalleryRoute: ApiAdminGalleryRoute,
